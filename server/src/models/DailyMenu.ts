@@ -10,7 +10,6 @@ export interface IDailyMenuItem {
   isSpecial: boolean;
   imageUrl?: string;
 }
-
 export interface IDailyMenu extends Document {
   date: Date;
   dateString: string; // YYYY-MM-DD for fast precise queries
