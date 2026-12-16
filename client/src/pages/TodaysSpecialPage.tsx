@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useRef, useCallback } from 'react';
 import { Link } from 'react-router-dom';
 import api from '../services/api';
 import { DailyMenu } from '../types';
@@ -22,6 +22,7 @@ export const TodaysSpecialPage: React.FC = () => {
   const [hasMenu, setHasMenu] = useState(false);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
+  const mountedRef = useRef(true);
 
   // Format today's date nicely in Indian English (e.g. "Tuesday, 18 November 2026")
   const todayFormatted = new Intl.DateTimeFormat('en-IN', {
@@ -31,12 +32,14 @@ export const TodaysSpecialPage: React.FC = () => {
     year: 'numeric',
   }).format(new Date());
 
-  const fetchDailyMenu = async (isManualRefresh = false) => {
+  const fetchDailyMenu = useCallback(async (isManualRefresh = false) => {
     try {
       if (isManualRefresh) setRefreshing(true);
       else setLoading(true);
 
       const res = await api.get('/daily-menu');
+      if (!mountedRef.current) return;
+
       if (res.data?.success && res.data?.hasMenu && res.data?.menu) {
         setDailyMenu(res.data.menu);
         setHasMenu(true);
@@ -45,18 +48,26 @@ export const TodaysSpecialPage: React.FC = () => {
         setHasMenu(false);
       }
     } catch (err) {
-      console.error('Error loading daily menu:', err);
-      setHasMenu(false);
-      setDailyMenu(null);
+      if (mountedRef.current) {
+        console.error('Error loading daily menu:', err);
+        setHasMenu(false);
+        setDailyMenu(null);
+      }
     } finally {
-      setLoading(false);
-      setRefreshing(false);
+      if (mountedRef.current) {
+        setLoading(false);
+        setRefreshing(false);
+      }
     }
-  };
+  }, []);
 
   useEffect(() => {
+    mountedRef.current = true;
     fetchDailyMenu();
-  }, []);
+    return () => {
+      mountedRef.current = false;
+    };
+  }, [fetchDailyMenu]);
 
   const whatsappUrl = getWhatsAppUrl(
     'Hello Shree Ji Fast Food, please let me know what special items are prepared today!',

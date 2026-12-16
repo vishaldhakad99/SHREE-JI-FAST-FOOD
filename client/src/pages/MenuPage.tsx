@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useMemo, useDeferredValue, useCallback } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import api from '../services/api';
 import { FoodItem, FoodCategory } from '../types';
@@ -13,17 +13,22 @@ export const MenuPage: React.FC = () => {
   const [items, setItems] = useState<FoodItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
+  const deferredSearch = useDeferredValue(searchQuery);
   const [selectedCategory, setSelectedCategory] = useState<string>(activeCategoryParam);
   const [filterSpecial, setFilterSpecial] = useState(false);
 
   useEffect(() => {
+    const controller = new AbortController();
+
     const fetchMenuData = async () => {
       try {
         setLoading(true);
         const [catsRes, itemsRes] = await Promise.all([
-          api.get('/food/categories'),
-          api.get('/food'),
+          api.get('/food/categories', { signal: controller.signal }),
+          api.get('/food', { signal: controller.signal }),
         ]);
+
+        if (controller.signal.aborted) return;
 
         if (catsRes.data?.success && catsRes.data?.categories) {
           setCategories(catsRes.data.categories);
@@ -33,49 +38,59 @@ export const MenuPage: React.FC = () => {
           setItems(itemsRes.data.items);
         }
       } catch (err) {
-        console.error('Error fetching menu items:', err);
+        if (!controller.signal.aborted) {
+          console.error('Error fetching menu items:', err);
+        }
       } finally {
-        setLoading(false);
+        if (!controller.signal.aborted) {
+          setLoading(false);
+        }
       }
     };
 
     fetchMenuData();
+    return () => controller.abort();
   }, []);
 
   // Sync category changes with URL search params
-  const handleCategoryChange = (slug: string) => {
-    setSelectedCategory(slug);
-    if (slug === 'all') {
-      searchParams.delete('category');
-    } else {
-      searchParams.set('category', slug);
-    }
-    setSearchParams(searchParams);
-  };
+  const handleCategoryChange = useCallback(
+    (slug: string) => {
+      setSelectedCategory(slug);
+      setSearchParams((prev) => {
+        const next = new URLSearchParams(prev);
+        if (slug === 'all') {
+          next.delete('category');
+        } else {
+          next.set('category', slug);
+        }
+        return next;
+      });
+    },
+    [setSearchParams]
+  );
 
-  // Filter items based on active category, search string, and special toggle
-  const filteredItems = items.filter((item) => {
-    // 1. Category match
-    if (selectedCategory !== 'all') {
-      const catSlug = typeof item.category === 'object' ? item.category?.slug : item.category;
-      if (catSlug !== selectedCategory) return false;
-    }
+  // Memoize filtered items using deferred search query so typing never stalls scroll/paint
+  const filteredItems = useMemo(() => {
+    const q = deferredSearch.trim().toLowerCase();
+    return items.filter((item) => {
+      if (selectedCategory !== 'all') {
+        const catSlug = typeof item.category === 'object' ? item.category?.slug : item.category;
+        if (catSlug !== selectedCategory) return false;
+      }
 
-    // 2. Search match
-    if (searchQuery.trim()) {
-      const q = searchQuery.toLowerCase();
-      const nameMatch = item.name.toLowerCase().includes(q);
-      const descMatch = item.description?.toLowerCase().includes(q);
-      if (!nameMatch && !descMatch) return false;
-    }
+      if (q) {
+        const nameMatch = item.name.toLowerCase().includes(q);
+        const descMatch = item.description?.toLowerCase().includes(q);
+        if (!nameMatch && !descMatch) return false;
+      }
 
-    // 3. Special match
-    if (filterSpecial && !item.isSpecial) {
-      return false;
-    }
+      if (filterSpecial && !item.isSpecial) {
+        return false;
+      }
 
-    return true;
-  });
+      return true;
+    });
+  }, [items, selectedCategory, deferredSearch, filterSpecial]);
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-16 space-y-10">
@@ -127,7 +142,7 @@ export const MenuPage: React.FC = () => {
         <div className="flex items-center gap-2 overflow-x-auto pb-2 pt-1 no-scrollbar">
           <button
             onClick={() => handleCategoryChange('all')}
-            className={`shrink-0 px-4 py-2 rounded-xl text-xs font-bold transition-all ${
+            className={`shrink-0 px-4 py-2 rounded-xl text-xs font-bold transition-colors ${
               selectedCategory === 'all'
                 ? 'bg-saffron-600 text-white shadow-sm'
                 : 'bg-cream-100 text-deepbrown-800 hover:bg-cream-200 border border-cream-300/80'
@@ -140,7 +155,7 @@ export const MenuPage: React.FC = () => {
             <button
               key={cat._id}
               onClick={() => handleCategoryChange(cat.slug)}
-              className={`shrink-0 px-4 py-2 rounded-xl text-xs font-bold transition-all ${
+              className={`shrink-0 px-4 py-2 rounded-xl text-xs font-bold transition-colors ${
                 selectedCategory === cat.slug
                   ? 'bg-saffron-600 text-white shadow-sm'
                   : 'bg-cream-100 text-deepbrown-800 hover:bg-cream-200 border border-cream-300/80'
