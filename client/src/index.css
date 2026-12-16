@@ -4,25 +4,25 @@
 
 @layer base {
   html {
-    /* Touch devices should scroll with native high-speed hardware momentum */
+    /* Use clip instead of hidden so sticky positioning and native momentum scroll stay on the compositor thread */
     -webkit-text-size-adjust: 100%;
-    overflow-x: hidden;
+    overflow-x: clip;
     -webkit-overflow-scrolling: touch;
   }
 
-  /* Smooth scroll only on non-touch devices or when user prefers it */
-  @media (prefers-reduced-motion: no-preference) and (hover: hover) {
+  /* Smooth scroll only on desktop pointers; let mobile touch screens use native fling inertia */
+  @media (prefers-reduced-motion: no-preference) and (hover: hover) and (pointer: fine) {
     html {
       scroll-behavior: smooth;
     }
   }
 
   body {
-    overflow-x: hidden;
+    overflow-x: clip;
     touch-action: pan-y pinch-zoom;
+    -webkit-tap-highlight-color: transparent;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
-    text-rendering: optimizeLegibility;
     background-color: #FAF7F2;
   }
 
@@ -69,31 +69,25 @@
   background: linear-gradient(135deg, #FFF7ED 0%, #FAF7F2 50%, #FEF3C7 100%);
 }
 
-/* GPU-accelerated rendering for fast scrolling */
+/* Promote fixed/sticky layers to their own compositor layer without perspective overhead */
 .gpu-accelerated {
   transform: translateZ(0);
+  will-change: transform;
   backface-visibility: hidden;
-  perspective: 1000px;
 }
 
-/* Virtual rendering for list cards to prevent scroll jank */
-.food-card-render {
-  content-visibility: auto;
-  contain-intrinsic-size: 0 440px;
-}
-
+/* Isolate card layout & paint without content-visibility height popping during fast scroll */
+.food-card-render,
 .specialty-card-render {
-  content-visibility: auto;
-  contain-intrinsic-size: 0 320px;
+  contain: layout style;
 }
 
-/* Prevent layout shifts */
+/* Prevent inline image baseline gap cleanly */
 img {
-  content-visibility: auto;
   display: block;
 }
 
-/* Smooth fade-in animation without layout thrashing */
+/* Smooth fade-in and modal scale animations using GPU-only transform + opacity */
 @keyframes fadeInSmooth {
   from {
     opacity: 0;
@@ -105,6 +99,22 @@ img {
   }
 }
 
-.animate-fadeIn {
-  animation: fadeInSmooth 0.25s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+@keyframes scaleUpSmooth {
+  from {
+    opacity: 0;
+    transform: scale3d(0.96, 0.96, 1);
+  }
+  to {
+    opacity: 1;
+    transform: scale3d(1, 1, 1);
+  }
+}
+
+.animate-fadeIn,
+.animate-fade-in {
+  animation: fadeInSmooth 0.2s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.animate-scale-up {
+  animation: scaleUpSmooth 0.2s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
