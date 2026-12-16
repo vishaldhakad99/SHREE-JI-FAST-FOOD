@@ -22,6 +22,65 @@ import {
   ShieldCheck,
 } from 'lucide-react';
 
+const FALLBACK_FOOD_IMG =
+  'https://images.unsplash.com/photo-1546833999-b9f581a1996d?q=80&w=800&auto=format&fit=crop';
+
+const HOME_SPECIALITIES = [
+  {
+    title: 'Famous Aloo Paratha',
+    desc: 'Crispy tawa-roasted golden flatbread packed with seasoned potato filling.',
+    img: 'https://images.unsplash.com/photo-1626082927389-6cd097cdc6ec?q=80&w=600&auto=format&fit=crop',
+    tag: 'Customer Favorite',
+  },
+  {
+    title: 'Special Thali',
+    desc: 'Wholesome royal meal with 2 sabjis, dal, rice, hot rotis/puris, and salad.',
+    img: 'https://images.unsplash.com/photo-1610057099443-fde8c4d50f91?q=80&w=600&auto=format&fit=crop',
+    tag: 'Complete Meal',
+  },
+  {
+    title: 'Puri Sabji',
+    desc: 'Steaming hot, fluffy puris served with spicy, flavorful tariwale aloo sabji.',
+    img: 'https://images.unsplash.com/photo-1606491956689-2ea866880c84?q=80&w=600&auto=format&fit=crop',
+    tag: 'Daily Special',
+  },
+  {
+    title: 'Daily Fresh Meals',
+    desc: 'Light, healthy dal roti sabji cooked fresh twice a day with no soda.',
+    img: 'https://images.unsplash.com/photo-1505253758473-96b301b5c81d?q=80&w=600&auto=format&fit=crop',
+    tag: 'Ghar Jaisa',
+  },
+  {
+    title: 'Customized Orders',
+    desc: 'Prepared according to your preference—less spicy, extra butter, or specific veggies.',
+    img: 'https://images.unsplash.com/photo-1546833999-b9f581a1996d?q=80&w=600&auto=format&fit=crop',
+    tag: 'Flexible Taste',
+  },
+];
+
+const WHY_CHOOSE_FEATURES = [
+  {
+    icon: Clock,
+    title: 'Freshly Prepared Daily',
+    desc: 'No stale gravies or pre-frozen bases. Every meal is cooked fresh each morning and evening.',
+  },
+  {
+    icon: HeartHandshake,
+    title: 'Customized To Preference',
+    desc: 'Prefer less spice, extra butter, or no onion-garlic? We prepare it exactly how you love it.',
+  },
+  {
+    icon: ShieldCheck,
+    title: 'Pure Vegetarian Kitchen',
+    desc: 'Strictly 100% vegetarian culinary standards using clean, quality oils, spices, and ingredients.',
+  },
+  {
+    icon: ChefHat,
+    title: 'Ghar Jaisa Authentic Taste',
+    desc: 'Homestyle recipes that feel light on the stomach and comforting, just like home food.',
+  },
+];
+
 export const HomePage: React.FC = () => {
   const { settings } = useSettings();
   const { isAuthenticated, openAuthModal } = useCustomerAuth();
@@ -32,42 +91,53 @@ export const HomePage: React.FC = () => {
   const [loadingFeatured, setLoadingFeatured] = useState(true);
 
   useEffect(() => {
-    // 1. Fetch Today's Daily Menu
-    const fetchDailyMenu = async () => {
+    const controller = new AbortController();
+
+    const fetchHomeData = async () => {
       try {
         setLoadingDaily(true);
-        const res = await api.get('/daily-menu');
-        if (res.data?.success && res.data?.hasMenu && res.data?.menu) {
-          setDailyMenu(res.data.menu);
+        setLoadingFeatured(true);
+
+        const [dailyRes, featuredRes] = await Promise.allSettled([
+          api.get('/daily-menu', { signal: controller.signal }),
+          api.get('/food?featuredOnly=true', { signal: controller.signal }),
+        ]);
+
+        if (controller.signal.aborted) return;
+
+        if (
+          dailyRes.status === 'fulfilled' &&
+          dailyRes.value.data?.success &&
+          dailyRes.value.data?.hasMenu &&
+          dailyRes.value.data?.menu
+        ) {
+          setDailyMenu(dailyRes.value.data.menu);
           setHasDailyMenu(true);
         } else {
           setHasDailyMenu(false);
         }
-      } catch (err) {
-        console.error('Error fetching today menu:', err);
-        setHasDailyMenu(false);
-      } finally {
-        setLoadingDaily(false);
-      }
-    };
 
-    // 2. Fetch Featured Food Items
-    const fetchFeatured = async () => {
-      try {
-        setLoadingFeatured(true);
-        const res = await api.get('/food?featuredOnly=true');
-        if (res.data?.success && res.data?.items) {
-          setFeaturedItems(res.data.items);
+        if (
+          featuredRes.status === 'fulfilled' &&
+          featuredRes.value.data?.success &&
+          featuredRes.value.data?.items
+        ) {
+          setFeaturedItems(featuredRes.value.data.items);
         }
       } catch (err) {
-        console.error('Error fetching featured food items:', err);
+        if (!controller.signal.aborted) {
+          console.error('Error fetching home menu data:', err);
+        }
       } finally {
-        setLoadingFeatured(false);
+        if (!controller.signal.aborted) {
+          setLoadingDaily(false);
+          setLoadingFeatured(false);
+        }
       }
     };
 
-    fetchDailyMenu();
-    fetchFeatured();
+    fetchHomeData();
+    return () => controller.abort();
   }, []);
 
   const whatsappUrl = getWhatsAppUrl(
@@ -88,9 +158,15 @@ export const HomePage: React.FC = () => {
     <div className="space-y-20 pb-20">
       {/* ================= HERO SECTION ================= */}
       <section className="relative overflow-hidden bg-gradient-to-b from-cream-50 via-cream-100 to-cream-200 pt-8 sm:pt-14 pb-16 sm:pb-24 border-b border-cream-300">
-        {/* Subtle decorative background circles */}
-        <div className="absolute top-0 right-0 -mr-24 -mt-24 w-96 h-96 rounded-full bg-saffron-100/60 blur-3xl pointer-events-none" />
-        <div className="absolute bottom-0 left-0 -ml-24 -mb-24 w-80 h-80 rounded-full bg-warmamber-400/10 blur-2xl pointer-events-none" />
+        {/* Lightweight radial glow accents instead of heavy GPU filter blurs */}
+        <div
+          className="absolute top-0 right-0 -mr-24 -mt-24 w-96 h-96 rounded-full pointer-events-none"
+          style={{ background: 'radial-gradient(circle, rgba(255,237,213,0.65) 0%, rgba(255,237,213,0) 70%)' }}
+        />
+        <div
+          className="absolute bottom-0 left-0 -ml-24 -mb-24 w-80 h-80 rounded-full pointer-events-none"
+          style={{ background: 'radial-gradient(circle, rgba(251,191,36,0.14) 0%, rgba(251,191,36,0) 70%)' }}
+        />
 
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
@@ -116,7 +192,7 @@ export const HomePage: React.FC = () => {
               <div className="pt-2 flex flex-col sm:flex-row items-center justify-center lg:justify-start gap-4">
                 <Link
                   to="/menu"
-                  className="w-full sm:w-auto inline-flex items-center justify-center gap-2.5 bg-saffron-600 hover:bg-saffron-700 text-white px-8 py-4 rounded-full text-base font-bold shadow-lg hover:shadow-xl transition-all duration-300 hover:-translate-y-0.5"
+                  className="w-full sm:w-auto inline-flex items-center justify-center gap-2.5 bg-saffron-600 hover:bg-saffron-700 text-white px-8 py-4 rounded-full text-base font-bold shadow-lg hover:shadow-xl transition-transform transition-colors duration-200 hover:-translate-y-0.5"
                 >
                   <Utensils className="w-5 h-5" />
                   <span>Explore Our Menu</span>
@@ -127,7 +203,7 @@ export const HomePage: React.FC = () => {
                   onClick={handleWhatsAppClick}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="w-full sm:w-auto inline-flex items-center justify-center gap-2.5 bg-[#25D366] hover:bg-[#20ba59] text-white px-8 py-4 rounded-full text-base font-bold shadow-md hover:shadow-lg transition-all duration-300 hover:-translate-y-0.5"
+                  className="w-full sm:w-auto inline-flex items-center justify-center gap-2.5 bg-[#25D366] hover:bg-[#20ba59] text-white px-8 py-4 rounded-full text-base font-bold shadow-md hover:shadow-lg transition-transform transition-colors duration-200 hover:-translate-y-0.5"
                 >
                   <MessageCircle className="w-5 h-5 fill-white" />
                   <span>Order on WhatsApp</span>
@@ -154,11 +230,14 @@ export const HomePage: React.FC = () => {
             {/* Right Column: Authentic Indian Food Hero Imagery */}
             <div className="lg:col-span-5 relative mt-6 lg:mt-0">
               <div className="relative mx-auto max-w-md lg:max-w-none">
-                <div className="relative rounded-3xl overflow-hidden shadow-2xl border-4 border-white aspect-[4/3] sm:aspect-square">
+                <div className="relative rounded-3xl overflow-hidden shadow-xl border-4 border-white aspect-[4/3] sm:aspect-square bg-cream-200">
                   <img
                     src="https://images.unsplash.com/photo-1626082927389-6cd097cdc6ec?q=80&w=1000&auto=format&fit=crop"
                     alt="Famous Aloo Paratha Shree Ji Fast Food"
                     decoding="async"
+                    onError={(e) => {
+                      e.currentTarget.src = FALLBACK_FOOD_IMG;
+                    }}
                     className="w-full h-full object-cover"
                   />
                   <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-transparent to-transparent" />
@@ -216,48 +295,20 @@ export const HomePage: React.FC = () => {
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-6">
-          {[
-            {
-              title: 'Famous Aloo Paratha',
-              desc: 'Crispy tawa-roasted golden flatbread packed with seasoned potato filling.',
-              img: 'https://images.unsplash.com/photo-1626082927389-6cd097cdc6ec?q=80&w=600&auto=format&fit=crop',
-              tag: 'Customer Favorite',
-            },
-            {
-              title: 'Special Thali',
-              desc: 'Wholesome royal meal with 2 sabjis, dal, rice, hot rotis/puris, and salad.',
-              img: 'https://images.unsplash.com/photo-1610057099443-fde8c4d50f91?q=80&w=600&auto=format&fit=crop',
-              tag: 'Complete Meal',
-            },
-            {
-              title: 'Puri Sabji',
-              desc: 'Steaming hot, fluffy puris served with spicy, flavorful tariwale aloo sabji.',
-              img: 'https://images.unsplash.com/photo-1606491956689-2ea866880c84?q=80&w=600&auto=format&fit=crop',
-              tag: 'Daily Special',
-            },
-            {
-              title: 'Daily Fresh Meals',
-              desc: 'Light, healthy dal roti sabji cooked fresh twice a day with no soda.',
-              img: 'https://images.unsplash.com/photo-1505253758473-96b301b5c81d?q=80&w=600&auto=format&fit=crop',
-              tag: 'Ghar Jaisa',
-            },
-            {
-              title: 'Customized Orders',
-              desc: 'Prepared according to your preference—less spicy, extra butter, or specific veggies.',
-              img: 'https://images.unsplash.com/photo-1546833999-b9f581a1996d?q=80&w=600&auto=format&fit=crop',
-              tag: 'Flexible Taste',
-            },
-          ].map((item, idx) => (
+          {HOME_SPECIALITIES.map((item, idx) => (
             <div
               key={idx}
-              className="group bg-white rounded-2xl overflow-hidden border border-cream-300 shadow-premium hover:shadow-premium-hover transition-all duration-300 flex flex-col specialty-card-render"
+              className="group bg-white rounded-2xl overflow-hidden border border-cream-300 shadow-premium hover:shadow-premium-hover transition-shadow duration-200 flex flex-col specialty-card-render"
             >
-              <div className="h-40 overflow-hidden relative">
+              <div className="h-40 overflow-hidden relative bg-cream-200">
                 <img
                   src={item.img}
                   alt={item.title}
                   loading="lazy"
                   decoding="async"
+                  onError={(e) => {
+                    e.currentTarget.src = FALLBACK_FOOD_IMG;
+                  }}
                   className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                 />
                 <span className="absolute top-2.5 right-2.5 text-[10px] font-bold bg-black/80 text-white px-2 py-0.5 rounded-full">
@@ -431,33 +482,12 @@ export const HomePage: React.FC = () => {
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-            {[
-              {
-                icon: Clock,
-                title: 'Freshly Prepared Daily',
-                desc: 'No stale gravies or pre-frozen bases. Every meal is cooked fresh each morning and evening.',
-              },
-              {
-                icon: HeartHandshake,
-                title: 'Customized To Preference',
-                desc: 'Prefer less spice, extra butter, or no onion-garlic? We prepare it exactly how you love it.',
-              },
-              {
-                icon: ShieldCheck,
-                title: 'Pure Vegetarian Kitchen',
-                desc: 'Strictly 100% vegetarian culinary standards using clean, quality oils, spices, and ingredients.',
-              },
-              {
-                icon: ChefHat,
-                title: 'Ghar Jaisa Authentic Taste',
-                desc: 'Homestyle recipes that feel light on the stomach and comforting, just like home food.',
-              },
-            ].map((feature, i) => {
+            {WHY_CHOOSE_FEATURES.map((feature, i) => {
               const Icon = feature.icon;
               return (
                 <div
                   key={i}
-                  className="bg-white p-6 rounded-2xl border border-cream-300 shadow-premium hover:shadow-premium-hover transition-all duration-300 space-y-3"
+                  className="bg-white p-6 rounded-2xl border border-cream-300 shadow-premium hover:shadow-premium-hover transition-shadow duration-200 space-y-3"
                 >
                   <div className="w-12 h-12 rounded-xl bg-saffron-50 text-saffron-700 flex items-center justify-center font-bold">
                     <Icon className="w-6 h-6" />
@@ -477,8 +507,11 @@ export const HomePage: React.FC = () => {
 
       {/* ================= 5 & 6. CUSTOMIZE YOUR MEAL SECTION ================= */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="bg-gradient-to-tr from-deepbrown-950 via-deepbrown-900 to-deepbrown-950 text-white rounded-3xl p-8 sm:p-12 lg:p-16 relative overflow-hidden shadow-2xl border-2 border-saffron-600/30">
-          <div className="absolute top-0 right-0 -mr-16 -mt-16 w-80 h-80 rounded-full bg-saffron-600/20 blur-3xl pointer-events-none" />
+        <div className="bg-gradient-to-tr from-deepbrown-950 via-deepbrown-900 to-deepbrown-950 text-white rounded-3xl p-8 sm:p-12 lg:p-16 relative overflow-hidden shadow-xl border-2 border-saffron-600/30">
+          <div
+            className="absolute top-0 right-0 -mr-16 -mt-16 w-80 h-80 rounded-full pointer-events-none"
+            style={{ background: 'radial-gradient(circle, rgba(234,88,12,0.22) 0%, rgba(234,88,12,0) 70%)' }}
+          />
           
           <div className="relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
             <div className="lg:col-span-8 space-y-4">
@@ -545,10 +578,15 @@ export const HomePage: React.FC = () => {
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
           <div className="lg:col-span-6 relative">
-            <div className="rounded-3xl overflow-hidden shadow-xl border-4 border-white aspect-[4/3]">
+            <div className="rounded-3xl overflow-hidden shadow-xl border-4 border-white aspect-[4/3] bg-cream-200">
               <img
                 src="https://images.unsplash.com/photo-1589301760014-d929f3979dbc?q=80&w=900&auto=format&fit=crop"
                 alt="Shree Ji Indian Kitchen"
+                loading="lazy"
+                decoding="async"
+                onError={(e) => {
+                  e.currentTarget.src = FALLBACK_FOOD_IMG;
+                }}
                 className="w-full h-full object-cover"
               />
             </div>
