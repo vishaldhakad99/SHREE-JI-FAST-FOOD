@@ -9,7 +9,7 @@ interface DailyMenuCardProps {
   item: DailyMenuItem;
 }
 
-export const DailyMenuCard: React.FC<DailyMenuCardProps> = ({ item }) => {
+export const DailyMenuCard: React.FC<DailyMenuCardProps> = React.memo(({ item }) => {
   const { settings } = useSettings();
   const { isAuthenticated, openAuthModal } = useCustomerAuth();
 
@@ -19,7 +19,7 @@ export const DailyMenuCard: React.FC<DailyMenuCardProps> = ({ item }) => {
   );
 
   return (
-    <div className="bg-white rounded-2xl p-5 border border-amber-200/80 shadow-premium hover:shadow-premium-hover transition-all duration-300 flex flex-col justify-between group relative overflow-hidden food-card-render">
+    <div className="bg-white rounded-2xl p-5 border border-amber-200/80 shadow-premium hover:shadow-premium-hover transition-shadow duration-200 flex flex-col justify-between group relative overflow-hidden food-card-render">
       {/* Decorative Warm Accent bar */}
       <div className="absolute top-0 left-0 right-0 h-1.5 bg-gradient-to-r from-saffron-500 to-warmamber-500" />
 
@@ -87,4 +87,6 @@ export const DailyMenuCard: React.FC<DailyMenuCardProps> = ({ item }) => {
       </div>
     </div>
   );
-};
+});
+
+DailyMenuCard.displayName = 'DailyMenuCard';
