@@ -107,8 +107,8 @@ export const CustomerAuthModal: React.FC = () => {
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-deepbrown-950/70 backdrop-blur-sm animate-fade-in">
-      <div className="relative w-full max-w-md bg-white rounded-2xl shadow-2xl border border-cream-300 overflow-hidden">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-deepbrown-950/75 animate-fade-in">
+      <div className="relative w-full max-w-md bg-white rounded-2xl shadow-2xl border border-cream-300 overflow-hidden animate-scale-up">
         {/* Decorative Top Accent Bar */}
         <div className="h-2 w-full bg-gradient-to-r from-saffron-600 via-amber-500 to-warmamber-400" />
 
@@ -166,7 +166,7 @@ export const CustomerAuthModal: React.FC = () => {
                     setAuthType('phone');
                     setError(null);
                   }}
-                  className={`flex items-center justify-center gap-2 py-2 text-xs sm:text-sm font-bold rounded-lg transition-all ${
+                  className={`flex items-center justify-center gap-2 py-2 text-xs sm:text-sm font-bold rounded-lg transition-colors ${
                     authType === 'phone'
                       ? 'bg-white text-saffron-700 shadow-sm'
                       : 'text-stone-600 hover:text-stone-900'
@@ -181,7 +181,7 @@ export const CustomerAuthModal: React.FC = () => {
                     setAuthType('email');
                     setError(null);
                   }}
-                  className={`flex items-center justify-center gap-2 py-2 text-xs sm:text-sm font-bold rounded-lg transition-all ${
+                  className={`flex items-center justify-center gap-2 py-2 text-xs sm:text-sm font-bold rounded-lg transition-colors ${
                     authType === 'email'
                       ? 'bg-white text-saffron-700 shadow-sm'
                       : 'text-stone-600 hover:text-stone-900'

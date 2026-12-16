@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Smartphone, X, Download, Sparkles } from 'lucide-react';
+import { X, Download, Sparkles } from 'lucide-react';
 
 export const MobileInstallPromptBanner: React.FC = () => {
   const [deferredPrompt, setDeferredPrompt] = useState<any>(null);
@@ -8,7 +8,6 @@ export const MobileInstallPromptBanner: React.FC = () => {
   const [deviceType, setDeviceType] = useState<'ios' | 'android' | 'desktop'>('desktop');
 
   useEffect(() => {
-    // 1. Check if already in standalone app mode
     const isStandalone =
       window.matchMedia('(display-mode: standalone)').matches ||
       (window.navigator as any).standalone === true ||
@@ -18,13 +17,11 @@ export const MobileInstallPromptBanner: React.FC = () => {
       return;
     }
 
-    // 2. Check if user dismissed it in this session
     const isDismissed = sessionStorage.getItem('shreeji_install_banner_dismissed');
     if (isDismissed) {
       return;
     }
 
-    // 3. Detect device
     const ua = navigator.userAgent || navigator.vendor || (window as any).opera;
     const isMobileDevice = /Android|iPhone|iPad|iPod/i.test(ua);
     if (/iPad|iPhone|iPod/.test(ua) && !(window as any).MSStream) {
@@ -35,7 +32,6 @@ export const MobileInstallPromptBanner: React.FC = () => {
       setDeviceType('desktop');
     }
 
-    // 4. Capture prompt or show mobile banner after 2 seconds
     const handleBeforeInstall = (e: Event) => {
       e.preventDefault();
       setDeferredPrompt(e);
@@ -43,27 +39,29 @@ export const MobileInstallPromptBanner: React.FC = () => {
       setIsVisible(true);
     };
 
-    window.addEventListener('beforeinstallprompt', handleBeforeInstall);
+    const handleAppInstalled = () => {
+      setIsVisible(false);
+      setDeferredPrompt(null);
+      (window as any).__shreejiDeferredPrompt = null;
+    };
 
+    window.addEventListener('beforeinstallprompt', handleBeforeInstall);
+    window.addEventListener('appinstalled', handleAppInstalled);
+
+    let timer: ReturnType<typeof setTimeout> | undefined;
     if ((window as any).__shreejiDeferredPrompt) {
       setDeferredPrompt((window as any).__shreejiDeferredPrompt);
       setIsVisible(true);
     } else if (isMobileDevice) {
-      // On mobile devices (like iOS Safari or Android before prompt fires), show banner after 2 seconds
-      const timer = setTimeout(() => {
+      timer = setTimeout(() => {
         setIsVisible(true);
       }, 2000);
-      return () => clearTimeout(timer);
     }
 
-    window.addEventListener('appinstalled', () => {
-      setIsVisible(false);
-      setDeferredPrompt(null);
-      (window as any).__shreejiDeferredPrompt = null;
-    });
-
     return () => {
+      if (timer) clearTimeout(timer);
       window.removeEventListener('beforeinstallprompt', handleBeforeInstall);
+      window.removeEventListener('appinstalled', handleAppInstalled);
     };
   }, []);
 

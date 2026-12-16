@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Download, Monitor, Check, Smartphone, X, ExternalLink, Sparkles } from 'lucide-react';
+import { Check, Smartphone, X, Sparkles } from 'lucide-react';
 
 export const InstallAppButton: React.FC<{ compact?: boolean }> = ({ compact = false }) => {
   const [deferredPrompt, setDeferredPrompt] = useState<any>(null);
@@ -8,7 +8,6 @@ export const InstallAppButton: React.FC<{ compact?: boolean }> = ({ compact = fa
   const [deviceType, setDeviceType] = useState<'ios' | 'android' | 'desktop'>('desktop');
 
   useEffect(() => {
-    // 1. Detect if running inside standalone PWA mode
     const isStandalone =
       window.matchMedia('(display-mode: standalone)').matches ||
       (window.navigator as any).standalone === true ||
@@ -18,7 +17,6 @@ export const InstallAppButton: React.FC<{ compact?: boolean }> = ({ compact = fa
       setIsInstalled(true);
     }
 
-    // 2. Detect device OS
     const ua = navigator.userAgent || navigator.vendor || (window as any).opera;
     if (/iPad|iPhone|iPod/.test(ua) && !(window as any).MSStream) {
       setDeviceType('ios');
@@ -28,29 +26,29 @@ export const InstallAppButton: React.FC<{ compact?: boolean }> = ({ compact = fa
       setDeviceType('desktop');
     }
 
-    // 3. Capture beforeinstallprompt event (Chrome, Edge, Samsung Internet)
     const handleBeforeInstall = (e: Event) => {
       e.preventDefault();
       setDeferredPrompt(e);
       (window as any).__shreejiDeferredPrompt = e;
     };
 
-    window.addEventListener('beforeinstallprompt', handleBeforeInstall);
-
-    // Also pick up if already captured globally
-    if ((window as any).__shreejiDeferredPrompt) {
-      setDeferredPrompt((window as any).__shreejiDeferredPrompt);
-    }
-
-    window.addEventListener('appinstalled', () => {
+    const handleAppInstalled = () => {
       setIsInstalled(true);
       setDeferredPrompt(null);
       (window as any).__shreejiDeferredPrompt = null;
       setShowGuide(false);
-    });
+    };
+
+    window.addEventListener('beforeinstallprompt', handleBeforeInstall);
+    window.addEventListener('appinstalled', handleAppInstalled);
+
+    if ((window as any).__shreejiDeferredPrompt) {
+      setDeferredPrompt((window as any).__shreejiDeferredPrompt);
+    }
 
     return () => {
       window.removeEventListener('beforeinstallprompt', handleBeforeInstall);
+      window.removeEventListener('appinstalled', handleAppInstalled);
     };
   }, []);
 
