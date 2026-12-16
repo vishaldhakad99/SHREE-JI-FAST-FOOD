@@ -56,15 +56,18 @@ export const CustomerOrderNotificationTracker: React.FC = () => {
     const customerPhone = customer?.phone || localStorage.getItem('shreeji_last_order_phone');
     if (!customerPhone) return;
 
-    let isMounted = true;
+    const controller = new AbortController();
 
     const pollOrders = async () => {
+      if (document.visibilityState === 'hidden') return;
+
       try {
-        const res = await api.get(`/orders/my-orders?phone=${encodeURIComponent(customerPhone)}`);
-        if (res.data?.success && isMounted) {
+        const res = await api.get(`/orders/my-orders?phone=${encodeURIComponent(customerPhone)}`, {
+          signal: controller.signal,
+        });
+        if (res.data?.success && !controller.signal.aborted) {
           const fetchedOrders: CustomerOrder[] = res.data.orders || [];
 
-          // Filter for active orders (new, contacted, accepted)
           const active = fetchedOrders.filter(
             (o) => o.status === 'new' || o.status === 'contacted' || o.status === 'accepted'
           );
@@ -72,7 +75,9 @@ export const CustomerOrderNotificationTracker: React.FC = () => {
           // Only trigger state updates if orders actually changed to avoid scroll re-renders
           setActiveOrders((prev) => {
             if (prev.length !== active.length) return active;
-            const hasChanged = active.some((o, i) => o._id !== prev[i]._id || o.status !== prev[i].status || o.estimatedTime !== prev[i].estimatedTime);
+            const hasChanged = active.some(
+              (o, i) => o._id !== prev[i]._id || o.status !== prev[i].status || o.estimatedTime !== prev[i].estimatedTime
+            );
             return hasChanged ? active : prev;
           });
 
@@ -80,39 +85,37 @@ export const CustomerOrderNotificationTracker: React.FC = () => {
           fetchedOrders.forEach((order) => {
             const prevStatus = previousStatusMap.current[order._id];
 
-            // If status transitioned from 'new'/'contacted' -> 'accepted'
             if (prevStatus && (prevStatus === 'new' || prevStatus === 'contacted') && order.status === 'accepted') {
-              console.log('[Notification] Order Accepted by Admin:', order);
-              
-              // 1. Play joyful chime on customer's phone
               playOrderAcceptedChime();
-
-              // 2. Trigger native push notification
               sendBrowserNotification('🎉 Order Accepted by Shree Ji Fast Food!', {
                 body: `Your order for ${order.foodItemName} has been accepted! Kitchen is preparing your hot meal.`,
               });
-
-              // 3. Show prominent popup alert
               setAcceptedAlertOrder(order);
               setMinimized(false);
             }
 
-            // Update status map
             previousStatusMap.current[order._id] = order.status;
           });
         }
-      } catch (err) {
+      } catch {
         // Silently retry on next tick
       }
     };
 
-    // Poll immediately and every 5 seconds
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === 'visible') {
+        pollOrders();
+      }
+    };
+
     pollOrders();
-    const interval = setInterval(pollOrders, 5000);
+    const interval = setInterval(pollOrders, 7000);
+    document.addEventListener('visibilitychange', handleVisibilityChange);
 
     return () => {
-      isMounted = false;
+      controller.abort();
       clearInterval(interval);
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
     };
   }, [customer?.phone]);
 
@@ -130,10 +133,10 @@ export const CustomerOrderNotificationTracker: React.FC = () => {
     <>
       {/* 1. Modal Alert when Admin just accepted the order */}
       {acceptedAlertOrder && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-fade-in">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/65 animate-fade-in">
           <div className="bg-white rounded-3xl max-w-sm w-full p-6 text-center shadow-2xl border-2 border-emerald-400 relative overflow-hidden animate-scale-up">
             <div className="w-16 h-16 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center mx-auto mb-4 shadow-inner">
-              <ChefHat className="w-9 h-9 animate-bounce" />
+              <ChefHat className="w-9 h-9" />
             </div>
 
             <span className="inline-flex items-center gap-1.5 px-3 py-1 bg-emerald-100 text-emerald-800 text-xs font-bold rounded-full mb-3">
@@ -168,8 +171,8 @@ export const CustomerOrderNotificationTracker: React.FC = () => {
       )}
 
       {/* 2. Persistent Floating Order Status Bar on bottom right */}
-      <div className="fixed bottom-4 right-4 z-40 max-w-sm w-full px-3 sm:px-0">
-        <div className="bg-white rounded-2xl shadow-2xl border border-stone-200 overflow-hidden transition-all">
+      <div className="fixed bottom-4 right-4 z-40 max-w-sm w-full px-3 sm:px-0 gpu-accelerated">
+        <div className="bg-white rounded-2xl shadow-xl border border-stone-200 overflow-hidden">
           {/* Top Header Bar */}
           <div
             onClick={() => setMinimized(!minimized)}
@@ -180,7 +183,7 @@ export const CustomerOrderNotificationTracker: React.FC = () => {
             }`}
           >
             <div className="flex items-center gap-2">
-              <div className="w-2.5 h-2.5 rounded-full bg-white animate-ping" />
+              <div className="w-2.5 h-2.5 rounded-full bg-white" />
               <span className="font-bold text-xs uppercase tracking-wider">
                 {isAccepted ? '✓ Order Accepted & Preparing' : '⏳ Order Sent to Kitchen'}
               </span>
@@ -225,7 +228,7 @@ export const CustomerOrderNotificationTracker: React.FC = () => {
                 <div className="space-y-1">
                   <div
                     className={`h-1.5 w-full rounded-full ${
-                      isAccepted ? 'bg-emerald-500 animate-pulse' : 'bg-stone-200'
+                      isAccepted ? 'bg-emerald-500' : 'bg-stone-200'
                     }`}
                   />
                   <span className={isAccepted ? 'text-emerald-700 font-extrabold' : 'text-stone-400'}>
