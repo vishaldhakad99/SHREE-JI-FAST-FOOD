@@ -17,6 +17,16 @@ import {
   LogOut,
 } from 'lucide-react';
 
+const NAV_LINKS = [
+  { name: 'Home', path: '/' },
+  { name: 'Our Menu', path: '/menu' },
+  { name: "Today's Special", path: '/todays-special', highlight: true },
+  { name: 'Specialities', path: '/specialities' },
+  { name: 'Custom Order', path: '/custom-order' },
+  { name: 'About Us', path: '/about' },
+  { name: 'Contact', path: '/contact' },
+];
+
 export const Navbar: React.FC = () => {
   const [isOpen, setIsOpen] = useState(false);
   const [isScrolled, setIsScrolled] = useState(false);
@@ -47,16 +57,6 @@ export const Navbar: React.FC = () => {
     setIsOpen(false);
   }, [location.pathname]);
 
-  const navLinks = [
-    { name: 'Home', path: '/' },
-    { name: 'Our Menu', path: '/menu' },
-    { name: "Today's Special", path: '/todays-special', highlight: true },
-    { name: 'Specialities', path: '/specialities' },
-    { name: 'Custom Order', path: '/custom-order' },
-    { name: 'About Us', path: '/about' },
-    { name: 'Contact', path: '/contact' },
-  ];
-
   const whatsappUrl = getWhatsAppUrl(
     'Hello Shree Ji Fast Food, I would like to inquire about ordering food.',
     settings?.whatsappNumber || settings?.phoneNumber
@@ -69,7 +69,7 @@ export const Navbar: React.FC = () => {
   };
 
   return (
-    <header className="sticky top-0 z-40 w-full transition-shadow duration-200 gpu-accelerated">
+    <header className="sticky top-0 z-40 w-full gpu-accelerated">
       {/* Notice Banner directly inside sticky header to prevent any vertical jump/jitter */}
       <NoticeBanner />
 
@@ -102,11 +102,11 @@ export const Navbar: React.FC = () => {
 
             {/* Desktop Navigation Links */}
             <nav className="hidden lg:flex items-center gap-1 xl:gap-2">
-              {navLinks.map((link) => (
+              {NAV_LINKS.map((link) => (
                 <Link
                   key={link.path}
                   to={link.path}
-                  className={`relative px-3 py-2 text-xs xl:text-sm font-semibold rounded-lg transition-all duration-200 ${
+                  className={`relative px-3 py-2 text-xs xl:text-sm font-semibold rounded-lg transition-colors duration-150 ${
                     isActive(link.path)
                       ? 'text-saffron-700 bg-saffron-50/90 font-bold'
                       : 'text-deepbrown-800 hover:text-saffron-600 hover:bg-cream-200/60'
@@ -142,7 +142,7 @@ export const Navbar: React.FC = () => {
               ) : (
                 <button
                   onClick={() => openAuthModal()}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-saffron-600 hover:bg-saffron-700 text-white rounded-xl text-xs font-bold shadow-sm transition-all hover:scale-105"
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-saffron-600 hover:bg-saffron-700 text-white rounded-xl text-xs font-bold shadow-sm transition-colors"
                 >
                   <User className="w-3.5 h-3.5" />
                   <span>Login / OTP</span>
@@ -153,7 +153,7 @@ export const Navbar: React.FC = () => {
                 href={whatsappUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-1.5 bg-[#25D366] hover:bg-[#20ba59] text-white px-3.5 py-2 rounded-xl text-xs font-bold shadow-sm transition-all hover:scale-105"
+                className="inline-flex items-center gap-1.5 bg-[#25D366] hover:bg-[#20ba59] text-white px-3.5 py-2 rounded-xl text-xs font-bold shadow-sm transition-colors"
               >
                 <MessageCircle className="w-4 h-4 fill-white" />
                 <span>WhatsApp</span>
@@ -172,7 +172,7 @@ export const Navbar: React.FC = () => {
                     openAuthModal();
                   }
                 }}
-                className={`inline-flex items-center justify-center w-9 h-9 rounded-xl text-xs font-bold shadow-sm transition-all ${
+                className={`inline-flex items-center justify-center w-9 h-9 rounded-xl text-xs font-bold shadow-sm transition-colors ${
                   isAuthenticated
                     ? 'bg-saffron-100 text-saffron-800 border border-saffron-300'
                     : 'bg-saffron-600 text-white'
@@ -249,7 +249,7 @@ export const Navbar: React.FC = () => {
             </div>
 
             <div className="space-y-1">
-              {navLinks.map((link) => (
+              {NAV_LINKS.map((link) => (
                 <Link
                   key={link.path}
                   to={link.path}
