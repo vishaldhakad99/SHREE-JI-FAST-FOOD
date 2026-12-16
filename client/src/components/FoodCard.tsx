@@ -6,11 +6,14 @@ import { useSettings } from '../context/SettingsContext';
 import { useCustomerAuth } from '../context/CustomerAuthContext';
 import { getWhatsAppUrl } from '../utils/whatsapp';
 
+const FALLBACK_DISH_IMAGE =
+  'https://images.unsplash.com/photo-1546833999-b9f581a1996d?q=80&w=800&auto=format&fit=crop';
+
 interface FoodCardProps {
   item: FoodItem;
 }
 
-export const FoodCard: React.FC<FoodCardProps> = ({ item }) => {
+export const FoodCard: React.FC<FoodCardProps> = React.memo(({ item }) => {
   const { settings } = useSettings();
   const { isAuthenticated, openAuthModal } = useCustomerAuth();
   const navigate = useNavigate();
@@ -22,7 +25,7 @@ export const FoodCard: React.FC<FoodCardProps> = ({ item }) => {
 
   return (
     <div
-      className={`group bg-white rounded-2xl overflow-hidden border border-cream-300 shadow-premium hover:shadow-premium-hover transition-all duration-300 flex flex-col justify-between food-card-render ${
+      className={`group bg-white rounded-2xl overflow-hidden border border-cream-300 shadow-premium hover:shadow-premium-hover transition-shadow duration-200 flex flex-col justify-between food-card-render ${
         !item.isAvailable ? 'opacity-70 bg-cream-50' : ''
       }`}
     >
@@ -30,10 +33,15 @@ export const FoodCard: React.FC<FoodCardProps> = ({ item }) => {
         {/* Image Container with Badges */}
         <div className="relative h-52 sm:h-56 overflow-hidden bg-cream-200">
           <img
-            src={item.imageUrl || 'https://images.unsplash.com/photo-1546833999-b9f581a1996d?q=80&w=800&auto=format&fit=crop'}
+            src={item.imageUrl || FALLBACK_DISH_IMAGE}
             alt={item.name}
             loading="lazy"
             decoding="async"
+            onError={(e) => {
+              if (e.currentTarget.src !== FALLBACK_DISH_IMAGE) {
+                e.currentTarget.src = FALLBACK_DISH_IMAGE;
+              }
+            }}
             className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
           />
 
@@ -167,4 +175,6 @@ export const FoodCard: React.FC<FoodCardProps> = ({ item }) => {
       </div>
     </div>
   );
-};
+});
+
+FoodCard.displayName = 'FoodCard';
