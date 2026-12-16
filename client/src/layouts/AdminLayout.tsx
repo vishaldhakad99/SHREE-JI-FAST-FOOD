@@ -34,16 +34,20 @@ export const AdminLayout: React.FC = () => {
   const knownOrderIds = useRef<Set<string>>(new Set());
   const initialLoadDone = useRef<boolean>(false);
 
-  // Live real-time order listener with audio chime
+  // Live real-time order listener with audio chime (only active when authenticated)
   useEffect(() => {
+    if (!isAuthenticated) return;
+
     requestNotificationPermission();
 
-    let isMounted = true;
+    const controller = new AbortController();
 
     const checkNewOrders = async () => {
+      if (document.visibilityState === 'hidden') return;
+
       try {
-        const res = await api.get('/orders?status=new');
-        if (res.data?.success && isMounted) {
+        const res = await api.get('/orders?status=new', { signal: controller.signal });
+        if (res.data?.success && !controller.signal.aborted) {
           const newOrders = res.data.orders || [];
 
           if (!initialLoadDone.current) {
@@ -52,34 +56,40 @@ export const AdminLayout: React.FC = () => {
             return;
           }
 
-          // Check if any order is new that we haven't alerted for
           const brandNew = newOrders.find((o: any) => !knownOrderIds.current.has(o._id));
 
           if (brandNew) {
             knownOrderIds.current.add(brandNew._id);
             setNewOrderAlert(brandNew);
 
-            // 1. Play loud restaurant kitchen order bell
             playKitchenOrderBell();
 
-            // 2. Trigger native browser push notification
             sendBrowserNotification('🔔 NEW ORDER RECEIVED!', {
               body: `New order #${brandNew.orderNumber || ''} from ${brandNew.customerName} for ${brandNew.foodItemName} (Qty: ${brandNew.quantity})`,
             });
           }
         }
-      } catch (err) {
+      } catch {
         // Silently retry on next poll
       }
     };
 
-    checkNewOrders();
-    const timer = setInterval(checkNewOrders, 4000);
-    return () => {
-      isMounted = false;
-      clearInterval(timer);
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === 'visible') {
+        checkNewOrders();
+      }
     };
-  }, []);
+
+    checkNewOrders();
+    const timer = setInterval(checkNewOrders, 5000);
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+
+    return () => {
+      controller.abort();
+      clearInterval(timer);
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
+    };
+  }, [isAuthenticated]);
 
   const quickAcceptOrder = async (orderId: string) => {
     try {
@@ -88,7 +98,7 @@ export const AdminLayout: React.FC = () => {
         adminNotes: 'Accepted by Kitchen',
       });
       setNewOrderAlert(null);
-      window.location.reload();
+      navigate('/admin/dashboard/orders');
     } catch (e) {
       console.error('Failed to quick accept order:', e);
     }
@@ -179,7 +189,7 @@ export const AdminLayout: React.FC = () => {
                   key={item.path}
                   to={item.path}
                   onClick={() => setSidebarOpen(false)}
-                  className={`flex items-center gap-3 px-3.5 py-3 rounded-xl text-xs sm:text-sm font-semibold transition-all duration-200 ${
+                  className={`flex items-center gap-3 px-3.5 py-3 rounded-xl text-xs sm:text-sm font-semibold transition-colors duration-150 ${
                     isActive(item.path)
                       ? 'bg-saffron-600 text-white shadow-md'
                       : 'text-cream-300 hover:bg-deepbrown-900 hover:text-white'
@@ -228,10 +238,10 @@ export const AdminLayout: React.FC = () => {
       <main className="flex-1 min-w-0 p-4 sm:p-6 lg:p-8 max-w-7xl relative">
         {/* Real-time Order Alert Banner for Admin */}
         {newOrderAlert && (
-          <div className="fixed top-4 right-4 left-4 md:left-auto md:w-[420px] z-50 bg-gradient-to-r from-red-600 via-saffron-600 to-amber-600 text-white p-4 rounded-2xl shadow-2xl border-2 border-white/50 animate-bounce">
+          <div className="fixed top-4 right-4 left-4 md:left-auto md:w-[420px] z-50 bg-gradient-to-r from-red-600 via-saffron-600 to-amber-600 text-white p-4 rounded-2xl shadow-2xl border-2 border-white/50 animate-scale-up">
             <div className="flex items-start justify-between gap-2">
               <div className="flex items-center gap-3">
-                <span className="text-3xl animate-spin">🔔</span>
+                <span className="text-3xl">🔔</span>
                 <div>
                   <span className="text-[10px] font-extrabold uppercase tracking-wider bg-white/20 px-2 py-0.5 rounded">
                     NEW ORDER RECEIVED!
