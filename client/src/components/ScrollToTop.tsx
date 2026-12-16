@@ -18,6 +18,7 @@ export const ScrollToTop: React.FC = () => {
       }
     };
 
+    handleScroll();
     window.addEventListener('scroll', handleScroll, { passive: true });
     return () => window.removeEventListener('scroll', handleScroll);
   }, []);
@@ -35,7 +36,7 @@ export const ScrollToTop: React.FC = () => {
     <button
       onClick={scrollToTop}
       aria-label="Scroll to top"
-      className="fixed bottom-6 left-6 z-40 p-3 rounded-full bg-deepbrown-900 hover:bg-saffron-600 text-white shadow-xl border border-cream-200 transition-all duration-300 hover:scale-110 group focus:outline-none gpu-accelerated"
+      className="fixed bottom-6 left-6 z-40 p-3 rounded-full bg-deepbrown-900 hover:bg-saffron-600 text-white shadow-xl border border-cream-200 transition-transform transition-colors duration-200 hover:scale-110 group focus:outline-none gpu-accelerated"
     >
       <ArrowUp className="w-5 h-5 group-hover:-translate-y-0.5 transition-transform" />
     </button>

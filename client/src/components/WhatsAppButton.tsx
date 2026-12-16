@@ -3,7 +3,7 @@ import { useSettings } from '../context/SettingsContext';
 import { getWhatsAppUrl } from '../utils/whatsapp';
 import { MessageCircle } from 'lucide-react';
 
-export const WhatsAppButton: React.FC = () => {
+export const WhatsAppButton: React.FC = React.memo(() => {
   const { settings } = useSettings();
 
   const whatsappUrl = getWhatsAppUrl(
@@ -17,7 +17,7 @@ export const WhatsAppButton: React.FC = () => {
         href={whatsappUrl}
         target="_blank"
         rel="noopener noreferrer"
-        className="fixed bottom-6 right-6 z-50 flex items-center gap-2.5 bg-[#25D366] hover:bg-[#20ba59] text-white px-4 py-3 rounded-full shadow-2xl transition-all duration-300 hover:scale-105 group font-medium gpu-accelerated"
+        className="fixed bottom-6 right-6 z-50 flex items-center gap-2.5 bg-[#25D366] hover:bg-[#20ba59] text-white px-4 py-3 rounded-full shadow-xl transition-transform transition-colors duration-200 hover:scale-105 group font-medium gpu-accelerated"
         title="Chat on WhatsApp"
         aria-label="Order on WhatsApp"
       >
@@ -28,4 +28,6 @@ export const WhatsAppButton: React.FC = () => {
       </a>
     </aside>
   );
-};
+});
+
+WhatsAppButton.displayName = 'WhatsAppButton';
