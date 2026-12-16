@@ -99,7 +99,24 @@ export const createApp = (): Application => {
   const staticDir = possibleStaticPaths.find((p) => fs.existsSync(p));
 
   if (staticDir) {
-    app.use(express.static(staticDir));
+    app.use(
+      express.static(staticDir, {
+        etag: true,
+        setHeaders: (res, filePath) => {
+          if (filePath.includes(`${path.sep}assets${path.sep}`)) {
+            res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+          } else if (
+            filePath.endsWith('index.html') ||
+            filePath.endsWith('sw.js') ||
+            filePath.endsWith('manifest.json')
+          ) {
+            res.setHeader('Cache-Control', 'no-cache');
+          } else {
+            res.setHeader('Cache-Control', 'public, max-age=86400');
+          }
+        },
+      })
+    );
 
     // Handle client-side SPA routing (all non-API routes serve index.html)
     app.get('*', (req: Request, res: Response, next) => {
@@ -108,6 +125,7 @@ export const createApp = (): Application => {
       }
       const indexPath = path.join(staticDir, 'index.html');
       if (fs.existsSync(indexPath)) {
+        res.setHeader('Cache-Control', 'no-cache');
         return res.sendFile(indexPath);
       }
       next();
