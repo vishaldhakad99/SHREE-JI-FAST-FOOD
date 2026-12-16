@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useEffect } from 'react';
+import React, { createContext, useContext, useState, useEffect, useCallback, useMemo } from 'react';
 import api from '../services/api';
 import { AdminUser } from '../types';
 
@@ -20,14 +20,29 @@ const AuthContext = createContext<AuthContextType>({
   checkAuth: async () => {},
 });
 
-export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const [user, setUser] = useState<AdminUser | null>(() => {
+const readSavedAdmin = (): AdminUser | null => {
+  try {
     const saved = localStorage.getItem('shreeji_admin_user');
     return saved ? JSON.parse(saved) : null;
-  });
+  } catch {
+    return null;
+  }
+};
+
+export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  const [user, setUser] = useState<AdminUser | null>(readSavedAdmin);
   const [loading, setLoading] = useState(true);
 
-  const checkAuth = async () => {
+  const checkAuth = useCallback(async () => {
+    const token = localStorage.getItem('shreeji_admin_token');
+    const onAdminRoute = window.location.pathname.startsWith('/admin');
+
+    // Avoid firing an unnecessary 401 /auth/me request for normal customer visits
+    if (!token && !onAdminRoute) {
+      setLoading(false);
+      return;
+    }
+
     try {
       const res = await api.get('/auth/me');
       if (res.data?.success && res.data?.admin) {
@@ -45,19 +60,19 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     } finally {
       setLoading(false);
     }
-  };
+  }, []);
 
   useEffect(() => {
     checkAuth();
-  }, []);
+  }, [checkAuth]);
 
-  const login = (token: string, adminUser: AdminUser) => {
+  const login = useCallback((token: string, adminUser: AdminUser) => {
     localStorage.setItem('shreeji_admin_token', token);
     localStorage.setItem('shreeji_admin_user', JSON.stringify(adminUser));
     setUser(adminUser);
-  };
+  }, []);
 
-  const logout = async () => {
+  const logout = useCallback(async () => {
     try {
       await api.post('/auth/logout');
     } catch (e) {
@@ -67,19 +82,22 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       localStorage.removeItem('shreeji_admin_user');
       setUser(null);
     }
-  };
+  }, []);
+
+  const contextValue = useMemo(
+    () => ({
+      user,
+      isAuthenticated: !!user,
+      loading,
+      login,
+      logout,
+      checkAuth,
+    }),
+    [user, loading, login, logout, checkAuth]
+  );
 
   return (
-    <AuthContext.Provider
-      value={{
-        user,
-        isAuthenticated: !!user,
-        loading,
-        login,
-        logout,
-        checkAuth,
-      }}
-    >
+    <AuthContext.Provider value={contextValue}>
       {children}
     </AuthContext.Provider>
   );
