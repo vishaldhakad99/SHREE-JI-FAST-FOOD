@@ -75,10 +75,12 @@ export const AboutPage: React.FC = () => {
         </div>
 
         <div className="lg:col-span-6">
-          <div className="rounded-3xl overflow-hidden shadow-xl border-4 border-cream-100 aspect-[4/3] relative">
+          <div className="rounded-3xl overflow-hidden shadow-xl border-4 border-cream-100 aspect-[4/3] relative bg-cream-200">
             <img
               src="https://images.unsplash.com/photo-1610057099443-fde8c4d50f91?q=80&w=900&auto=format&fit=crop"
               alt="Authentic Indian Thali"
+              loading="lazy"
+              decoding="async"
               className="w-full h-full object-cover"
             />
             <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent flex items-end p-6">

@@ -206,7 +206,7 @@ export const ContactPage: React.FC = () => {
               />
             ) : (
               <div className="w-full h-56 bg-cream-200 rounded-2xl flex flex-col items-center justify-center text-center p-6 space-y-2 border border-cream-300">
-                <MapPin className="w-8 h-8 text-saffron-600 animate-bounce" />
+                <MapPin className="w-8 h-8 text-saffron-600" />
                 <span className="text-xs font-bold text-deepbrown-900">
                   {settings?.restaurantName || 'Shree Ji Fast Food'} Location Pin
                 </span>
@@ -325,7 +325,7 @@ export const ContactPage: React.FC = () => {
             <button
               type="submit"
               disabled={submitting}
-              className="w-full sm:w-auto inline-flex items-center justify-center gap-2 bg-saffron-600 hover:bg-saffron-700 text-white px-8 py-3.5 rounded-full text-sm font-bold shadow-md hover:shadow-lg transition-all disabled:opacity-50"
+              className="w-full sm:w-auto inline-flex items-center justify-center gap-2 bg-saffron-600 hover:bg-saffron-700 text-white px-8 py-3.5 rounded-full text-sm font-bold shadow-md hover:shadow-lg transition-colors disabled:opacity-50"
             >
               <Send className="w-4 h-4" />
               <span>{submitting ? 'Sending...' : 'Send Message'}</span>
